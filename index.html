@@ -635,6 +635,32 @@ body.dark{ --blue:#7fa8ff; --blue-soft:#1a2740; --split:#3a414b; --split-fg:#e9e
 #s-estadisticas .es-tab{display:flex;flex-direction:column;gap:16px;min-width:0}
 #s-estadisticas .card{min-width:0}
 #s-estadisticas .yr svg text{font-family:var(--font);fill:var(--muted)}
+.mc-box{display:grid;grid-template-columns:1fr;gap:14px;max-width:980px}
+@media (min-width:900px){ .mc-box{grid-template-columns:1fr 1fr;align-items:start} }
+.mc-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mc-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mc-kpis div{background:var(--soft);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column}
+.mc-kpis small{color:var(--muted);font-size:.75rem;font-weight:600}
+.mc-kpis b{font-size:1.2rem;font-weight:800}
+.mc-medio span:first-child{display:flex;align-items:center;gap:8px}
+.mc-medio i{width:10px;height:10px;border-radius:50%;flex:none}
+.mc-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.mc-row:first-of-type{border-top:0}
+.mc-row span:first-child{display:flex;flex-direction:column;min-width:0}
+.mc-row small{color:var(--muted);font-size:.78rem}
+#ci-vend{margin-bottom:14px}
+#tq-print{display:none}
+@media print{
+  body.imprimiendo>*:not(#tq-print){display:none!important}
+  body.imprimiendo{background:#fff!important;margin:0}
+  body.imprimiendo #tq-print{display:block!important}
+}
+.tq{font-family:"Courier New",monospace;font-size:11px;line-height:1.35;color:#000;background:#fff;padding:2mm 0}
+.tq .c{text-align:center}
+.tq .l{border-top:1px dashed #000;margin:4px 0}
+.tq .r2{display:flex;justify-content:space-between;gap:6px}
+.tq .r2 span:last-child{white-space:nowrap}
+.tq .t{font-weight:700;font-size:13px}
 #s-asistente{display:flex;flex-direction:column;gap:14px}
 .ai-body{display:flex;flex-direction:column;gap:14px;min-width:0}
 .ai-sedes{flex-wrap:wrap}
@@ -998,6 +1024,7 @@ body.dark #s-estadisticas .b-buena{color:var(--yellow)}
           <div class="ci-fg"><span class="ci-fl">Resultado</span><div class="chips" id="ci-est"></div></div>
         </div>
         <div class="ci-sum" id="ci-sum"></div>
+        <div class="card" id="ci-vend" hidden></div>
         <div class="ci-wrap">
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Calendario de cierres</h2>
@@ -1023,6 +1050,7 @@ body.dark #s-estadisticas .b-buena{color:var(--yellow)}
           <label class="field" for="s-pct">Ganancia sobre el costo (%)<input id="s-pct" type="number" min="0" step="1" inputmode="numeric"></label>
           <p class="hint" id="pct-help"></p>
         </div>
+        <div class="card" id="tq-box"></div>
         <div class="card" id="sedes-box"></div>
         <div class="card" id="copia-box"></div>
         <div class="card" id="reset-box"></div>
@@ -1046,6 +1074,9 @@ body.dark #s-estadisticas .b-buena{color:var(--yellow)}
         <tbody id="inv2"></tbody>
       </table></div></div>
     </main>
+
+    <!-- MI CAJA (cierre de cada vendedor) -->
+    <main class="screen" id="s-caja" hidden><div class="mc-box" id="caja-box"></div></main>
 
     <!-- ASISTENTE IA (admin) -->
     <main class="screen" id="s-asistente" hidden>
@@ -1193,6 +1224,7 @@ const ICONS = {
   ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   up: '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
   cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  caja: '<rect x="3" y="10" width="18" height="10" rx="2"/><path d="M7 10V6h10v4M3 15h18M11 18h2"/>',
   box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/>',
   inventario: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
   estadisticas: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -1204,14 +1236,14 @@ const ICONS = {
   mas: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
 };
-const LABELS = { inicio: "Inicio", vender: "Vender", comprar: "Compras", movs: "Movimientos", inventario: "Inventario", estadisticas: "Estadísticas", asistente: "Asistente IA",
+const LABELS = { inicio: "Inicio", vender: "Vender", comprar: "Compras", movs: "Movimientos", inventario: "Inventario", estadisticas: "Estadísticas", asistente: "Asistente IA", caja: "Mi caja",
   clientes: "Clientes", proveedores: "Proveedores", gastos: "Gastos", empleados: "Empleados", ajustes: "Ajustes" };
 const TITLES = { ...LABELS, vender: "Nueva venta", comprar: "Registrar compra" };
 const SOON = {
   gastos: ["Gastos del negocio", "Aquí vas a registrar arriendo, servicios, sueldos y otros gastos para ver tu ganancia real.", ["Registrar gastos fijos y del día", "Ganancia neta del mes: ventas menos costos menos gastos", "Cierre de caja al final del día"]],
 };
 const GROUPS = [["", ["inicio", "movs", "vender", "comprar"]], ["Análisis", ["inventario", "estadisticas", "asistente"]], ["Gestiona tus contactos", ["clientes", "proveedores"]], ["Tu negocio", ["gastos", "empleados", "ajustes"]]];
-const SELLER = ["inicio", "vender", "comprar", "inventario"];
+const SELLER = ["inicio", "vender", "comprar", "inventario", "caja"];
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 
 // Productos de ejemplo. Costos de compra aproximados en pesos colombianos.
@@ -1800,6 +1832,7 @@ function cobrar() {
   cart = []; cliente = ""; save(); closeSheet(); renderVender();
   if (v.desc) toast(`Venta guardada con ${money(v.desc)} de descuento para ${CLI(v.cli).nombre}.`); else
   toast(isAdmin() ? `Venta guardada (${v.medio}). Ganaste ${money(v.ganancia)}.` : `Venta guardada: ${money(v.total)} en ${v.medio.toLowerCase()}.`);
+  tqDespuesDeCobrar(v);
 }
 
 /* ---------- Compras e inventario ---------- */
@@ -2279,6 +2312,7 @@ function renderCierres() {
       <p class="hint">Se recalcula cada vez que se cierra un turno.</p>`;
   }
   $("ci-det").innerHTML = ciDetalle(ciSel);
+  renderCiVend(d0, d1);
 }
 
 // Formulario para cerrar un turno: se cuentan los billetes y la app compara con lo que debía haber.
@@ -2332,6 +2366,7 @@ function renderAjustes() {
   if (!$("reset-box").innerHTML) $("reset-box").innerHTML = RESET_BASE;
   renderCopia();
   renderSedes();
+  renderTiqueteCfg();
   renderCombos();
 }
 function renderCombos() {
@@ -2917,6 +2952,145 @@ Responde solo JSON con esta forma: {"resumen": "2 frases sobre dónde está el p
   return { render };
 })();
 function renderAsistente() { ASIS.render(); }
+/* ---------- Mi caja: cierre individual de cada vendedor ---------- */
+// Cada persona cierra su propia caja: base + sus ventas en efectivo desde su último cierre en esta sede (o desde el inicio del día).
+// Se guarda en S.cierres con tipo "vend" (los cierres por turno del administrador no cambian).
+const misCierres = uid => (S.cierres || []).filter(c => c.tipo === "vend" && c.user === uid).sort((a, b) => a.cierra - b.cierra);
+function miCaja(uid = me.id, ahora = Date.now()) {
+  const ult = misCierres(uid).pop(), hoy = new Date(ahora); hoy.setHours(0, 0, 0, 0);
+  const desde = ult ? ult.cierra : +hoy;
+  const ventas = S.movs.filter(m => m.k === "venta" && !m.dia && m.user === uid && m.t >= desde && m.t <= ahora).sort((a, b) => a.t - b.t);
+  const pagos = { Efectivo: 0, Transferencia: 0, Tarjeta: 0 }; ventas.forEach(v => pagos[medioDe(v)] += v.total);
+  return { desde, ventas, pagos, total: ventas.reduce((a, v) => a + v.total, 0), ult };
+}
+const cajaDesde = t => { const d = new Date(t), h = new Date(); h.setHours(0, 0, 0, 0);
+  return +d === +h ? "el inicio del día" : (d >= h ? "hoy " : d.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "short" }) + " ") + ciHora(t); };
+function renderCaja() {
+  const c = miCaja(), hist = misCierres(me.id).slice(-8).reverse();
+  $("caja-box").innerHTML = `<div class="card mc-card">
+      <div class="mc-h"><div><h2>Tu caja</h2><p class="hint">Ventas tuyas desde ${cajaDesde(c.desde)}${varias() ? ` en ${esc(SD(SEDE).nombre)}` : ""}.</p></div><span class="pill">Abierta</span></div>
+      <div class="mc-kpis"><div><small>Ventas</small><b class="num">${c.ventas.length}</b></div><div><small>Total vendido</small><b class="num">${money(c.total)}</b></div></div>
+      ${MEDIOS.map(m => `<div class="ci-rl mc-medio"><span><i style="background:${MCOL[m]}"></i>${m}</span><span class="num">${money(c.pagos[m])}</span></div>`).join("")}
+      <p class="hint">Solo el efectivo debe estar en la caja. Las transferencias y la tarjeta no se cuentan.</p>
+      <button class="btn wide" type="button" data-a="mc-cerrar">Cerrar mi caja</button>
+    </div>
+    <div class="card"><h2>Tus últimos cierres</h2>${hist.length ? hist.map(h => { const d = h.contado - h.esperado, st = d === 0 ? "cuadro" : d < 0 ? "falto" : "sobro";
+      return `<div class="mc-row"><span><b>${fechaHora(h.cierra)}</b><small>${h.ventas} ventas · ${money(h.total)} · efectivo ${money(h.efectivo)}</small></span><span class="ci-pill st-${st}"><i></i>${CI_EST[st][0]}${d ? " " + money(Math.abs(d)) : ""}</span></div>`; }).join("")
+      : `<p class="hint">Todavía no has cerrado tu caja. Al terminar tu turno, toca «Cerrar mi caja».</p>`}</div>`;
+}
+function mcAbrir() {
+  const c = miCaja();
+  openSheet(`<div class="cart-h"><h2>Cerrar mi caja</h2><button class="x" data-a="close" aria-label="Cerrar">×</button></div>
+    <div class="ci-form" id="mc-form" data-ef="${c.pagos.Efectivo}">
+      <p class="hint">${esc(me.nombre)} · desde ${cajaDesde(c.desde)} · ${c.ventas.length} ventas</p>
+      <p class="hint">Cuenta la plata que hay en tu caja y anota cuántos billetes hay de cada uno.</p>
+      <label class="field" for="mc-base">Base con la que empezaste<input id="mc-base" type="number" min="0" step="1000" inputmode="numeric" value="${c.ult ? c.ult.base : CI_BASE}"></label>
+      <div class="ci-billin">${BILLETES.map((b, i) => `<label for="mc-b${i}">${money(b)}<input id="mc-b${i}" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>`).join("")}
+        <label for="mc-mon">Monedas ($)<input id="mc-mon" type="number" min="0" step="50" inputmode="numeric" placeholder="0"></label></div>
+      <div id="mc-res"></div>
+      <label class="field" for="mc-nota">Nota (opcional)<textarea id="mc-nota" placeholder="Por ejemplo: se pagaron $5.000 de hielo con la caja"></textarea></label>
+      <button class="btn wide" type="button" data-a="mc-guardar">Guardar cierre</button>
+    </div>`, "micaja");
+  mcPreview();
+}
+function mcLeer() {
+  const f = $("mc-form"), bills = BILLETES.map((b, i) => Math.max(0, Math.floor(+$("mc-b" + i).value || 0))), monedas = Math.max(0, +$("mc-mon").value || 0), base = Math.max(0, +$("mc-base").value || 0);
+  return { bills, monedas, base, contado: bills.reduce((s, q, i) => s + q * BILLETES[i], 0) + monedas, esperado: base + +f.dataset.ef };
+}
+function mcPreview() {
+  if (!$("mc-form")) return; const r = mcLeer(), d = r.contado - r.esperado, st = d === 0 ? "cuadro" : d < 0 ? "falto" : "sobro";
+  $("mc-res").innerHTML = `<div class="ci-rl"><span class="m">Tus ventas en efectivo</span><span class="num">${money(r.esperado - r.base)}</span></div>
+    <div class="ci-rl tot"><span>Debe haber en la caja</span><span class="num">${money(r.esperado)}</span></div>
+    <div class="ci-rl tot"><span>Contaste</span><span class="num">${money(r.contado)}</span></div>
+    <div class="ci-dif st-${r.contado ? st : "sincerrar"}" style="margin-top:6px"><span>${!r.contado ? "Anota los billetes que contaste" : d === 0 ? "La caja cuadra exacto" : d < 0 ? "Falta plata" : "Sobra plata"}</span><span class="num">${r.contado ? ciSigned(d) : ""}</span></div>`;
+}
+$("sheet").addEventListener("input", e => { if (e.target.closest("#mc-form")) mcPreview(); });
+function mcGuardar() {
+  const r = mcLeer(); if (!r.contado) return toast("Anota los billetes que contaste.");
+  const c = miCaja(), ahora = Date.now();
+  S.cierres = S.cierres || [];
+  S.cierres.push({ tipo: "vend", user: me.id, desde: c.desde, cierra: ahora, base: r.base, contado: r.contado, esperado: r.esperado, bills: r.bills, monedas: r.monedas,
+    ventas: c.ventas.length, total: c.total, efectivo: c.pagos.Efectivo, transf: c.pagos.Transferencia, tarjeta: c.pagos.Tarjeta, nota: $("mc-nota").value.trim() });
+  save(); closeSheet(); renderCaja();
+  const d = r.contado - r.esperado; toast(d === 0 ? "Caja cerrada. Cuadró exacto." : d < 0 ? `Caja cerrada. Faltaron ${money(-d)}.` : `Caja cerrada. Sobraron ${money(d)}.`);
+}
+// Para el administrador, en Movimientos > Cierres de caja: los cierres que hizo cada vendedor.
+function renderCiVend(d0, d1) {
+  const a = +d0, b = +d1 + 864e5, L = (S.cierres || []).filter(c => c.tipo === "vend" && c.cierra >= a && c.cierra < b && (ciUser === "todos" || c.user === ciUser)).sort((x, y) => y.cierra - x.cierra);
+  $("ci-vend").hidden = !L.length; if (!L.length) return;
+  $("ci-vend").innerHTML = `<h2>Cierres de cada vendedor</h2><p class="hint">Cada vendedor cierra su propia caja desde «Mi caja». Aquí ves lo que contó cada uno.</p>
+    <div class="tablebox"><table class="mc-tab"><thead><tr><th>Cuándo</th><th>Quién</th><th class="r">Ventas</th><th class="r">Efectivo</th><th class="r">Debía haber</th><th class="r">Contó</th><th>Resultado</th></tr></thead><tbody>
+    ${L.slice(0, 30).map(c => { const d = c.contado - c.esperado, st = d === 0 ? "cuadro" : d < 0 ? "falto" : "sobro";
+      return `<tr><td>${fechaHora(c.cierra)}</td><td>${esc(U(c.user).nombre)}</td><td class="r">${c.ventas} · ${money(c.total)}</td><td class="r">${money(c.efectivo)}</td><td class="r">${money(c.esperado)}</td><td class="r">${money(c.contado)}</td>
+        <td><span class="ci-pill st-${st}"><i></i>${CI_EST[st][0]}${d ? " " + money(Math.abs(d)) : ""}</span>${c.nota ? `<small class="hint" style="display:block">${esc(c.nota)}</small>` : ""}</td></tr>`; }).join("")}
+    </tbody></table></div>`;
+}
+
+/* ---------- Tiquete de venta (impresora térmica) ---------- */
+// Se imprime con la impresora instalada en el aparato. El cajón monedero se abre si está conectado a la impresora
+// y en el programa de la impresora está activado "abrir cajón al imprimir". Las opciones de impresión son de cada aparato.
+let TQ = { modo: "no", ancho: 80 };
+try { const v = JSON.parse(localStorage.getItem("pininos-tiquete")); if (v) TQ = { ...TQ, ...v }; } catch (e) {}
+const tqGuardarCfg = () => { try { localStorage.setItem("pininos-tiquete", JSON.stringify(TQ)); } catch (e) {} };
+const TQ_MODOS = [["no", "No imprimir"], ["efectivo", "Solo ventas en efectivo"], ["siempre", "Todas las ventas"], ["preguntar", "Preguntar cada vez"]];
+function tqHtml(v) {
+  const n = S.negocio || {}, cl = v.cli && CLI(v.cli), sub = v.total + (v.desc || 0);
+  return `<div class="tq" style="width:${TQ.ancho === 58 ? 48 : 72}mm">
+    <div class="c"><b>${esc(n.nombre || "Licorera Pininos")}</b>${varias() ? `<br>${esc(SD(SEDE).nombre)}` : ""}${n.nit ? `<br>NIT ${esc(n.nit)}` : ""}${n.dir ? `<br>${esc(n.dir)}` : ""}${n.tel ? `<br>Tel. ${esc(n.tel)}` : ""}</div>
+    <div class="l"></div>
+    <div>${new Date(v.t).toLocaleString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" })}</div>
+    <div>Atendió: ${esc(U(v.user).nombre)}</div>${cl ? `<div>Cliente: ${esc(cl.nombre)}</div>` : ""}
+    <div class="l"></div>
+    ${v.lines.map(l => `<div class="r2"><span>${esc(lineaTxt(l))}</span><span>${money(v.desc ? l.total * sub / (v.total || 1) : l.total)}</span></div>`).join("")}
+    <div class="l"></div>
+    ${v.desc ? `<div class="r2"><span>Subtotal</span><span>${money(sub)}</span></div><div class="r2"><span>Descuento ${String(v.descPct).replace(".", ",")}%</span><span>−${money(v.desc)}</span></div>` : ""}
+    <div class="r2 t"><span>TOTAL</span><span>${money(v.total)}</span></div>
+    <div class="r2"><span>Pago</span><span>${esc(medioDe(v))}</span></div>
+    <div class="l"></div>
+    <div class="c">${esc(n.pie || "¡Gracias por tu compra!")}<br><small>Este tiquete no es factura electrónica.</small></div>
+  </div>`;
+}
+function imprimirTiquete(v) {
+  if (!v) return toast("Todavía no hay ventas para imprimir.");
+  let box = $("tq-print"); if (!box) { box = document.createElement("div"); box.id = "tq-print"; document.body.appendChild(box); }
+  box.innerHTML = tqHtml(v) + `<style>@page{size:${TQ.ancho}mm auto;margin:0}</style>`;
+  document.body.classList.add("imprimiendo");
+  const fin = () => { document.body.classList.remove("imprimiendo"); window.removeEventListener("afterprint", fin); };
+  window.addEventListener("afterprint", fin);
+  try { window.print(); } catch (e) {}
+  setTimeout(fin, 1500);
+}
+const tqUltima = () => [...S.movs].reverse().find(m => m.k === "venta" && !m.dia);
+function tqDespuesDeCobrar(v) {
+  if (TQ.modo === "siempre" || (TQ.modo === "efectivo" && medioDe(v) === "Efectivo")) return imprimirTiquete(v);
+  if (TQ.modo === "preguntar") openSheet(`<div class="cart-h"><h2>Venta guardada · ${money(v.total)}</h2><button class="x" data-a="close" aria-label="Cerrar">×</button></div>
+    <div class="row2"><button class="btn ink" type="button" data-a="tq-imprimir">Imprimir tiquete</button><button class="btn line" type="button" data-a="close">Sin tiquete</button></div>`, "tq");
+}
+function renderTiqueteCfg() {
+  const n = S.negocio || {};
+  $("tq-box").innerHTML = `<h2>Tiquete y cajón</h2>
+    <p class="hint">Imprime un tiquete al cobrar con la impresora de tiquetes conectada a este aparato. Si el cajón de la plata está conectado a la impresora, se abre al imprimir.</p>
+    <div class="field">¿Cuándo imprimir en este aparato?<div class="chips" style="flex-wrap:wrap">${TQ_MODOS.map(([k, l]) => `<button type="button" data-tqm="${k}" aria-pressed="${TQ.modo === k}">${l}</button>`).join("")}</div></div>
+    <div class="field">Ancho del papel<div class="chips">${[58, 80].map(w => `<button type="button" data-tqa="${w}" aria-pressed="${TQ.ancho === w}">${w} mm</button>`).join("")}</div></div>
+    <label class="field" for="tq-nombre">Nombre en el tiquete<input id="tq-nombre" maxlength="40" value="${esc(n.nombre || "Licorera Pininos")}"></label>
+    <label class="field" for="tq-nit">NIT (opcional)<input id="tq-nit" maxlength="20" value="${esc(n.nit || "")}"></label>
+    <label class="field" for="tq-dir">Dirección (opcional)<input id="tq-dir" maxlength="60" value="${esc(n.dir || "")}"></label>
+    <label class="field" for="tq-tel">Teléfono (opcional)<input id="tq-tel" maxlength="20" value="${esc(n.tel || "")}"></label>
+    <label class="field" for="tq-pie">Mensaje al final<input id="tq-pie" maxlength="60" value="${esc(n.pie || "¡Gracias por tu compra!")}"></label>
+    <div class="row"><button class="btn" type="button" data-a="tq-guardar">Guardar</button><button class="btn line" type="button" data-a="tq-prueba">Imprimir la última venta</button></div>
+    <p class="hint">Para que el cajón se abra solo: en el computador, abre las propiedades de la impresora de tiquetes y activa «abrir cajón» (cash drawer) antes o después de imprimir. El tiquete dice que no es factura electrónica. Dentro de Claude no se puede imprimir: usa la app instalada.</p>`;
+}
+document.addEventListener("click", e => {
+  const m = e.target.closest("[data-tqm]"); if (m) { TQ.modo = m.dataset.tqm; tqGuardarCfg(); renderTiqueteCfg(); toast("Listo, se guardó para este aparato."); return; }
+  const w = e.target.closest("[data-tqa]"); if (w) { TQ.ancho = +w.dataset.tqa; tqGuardarCfg(); renderTiqueteCfg(); return; }
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  if (b.dataset.a === "tq-guardar") { const g = id => $(id).value.replace(/[<>"&]/g, "").trim(); S.negocio = { nombre: g("tq-nombre") || "Licorera Pininos", nit: g("tq-nit"), dir: g("tq-dir"), tel: g("tq-tel"), pie: g("tq-pie") }; save(); toast("Datos del tiquete guardados."); }
+  if (b.dataset.a === "tq-prueba") imprimirTiquete(tqUltima());
+  if (b.dataset.a === "tq-imprimir") { closeSheet(); imprimirTiquete(tqUltima()); }
+  if (b.dataset.a === "mc-cerrar") mcAbrir();
+  if (b.dataset.a === "mc-guardar") mcGuardar();
+});
+
 
 
 /* ---------- Códigos de barras ---------- */
@@ -3264,7 +3438,7 @@ function renderAll() {
   if (!me) return;
   if (SOON[view]) return renderPronto();
   if (view === "inicio" && isAdmin()) return renderPanel();
-  ({ inicio: renderInicio, vender: renderVender, comprar: renderComprar, movs: () => { renderMovs(); if (!$("cierres-box").hidden) renderCierres(); }, ajustes: renderAjustes, inventario: renderInventario, estadisticas: renderStats, asistente: renderAsistente, empleados: renderEmpleados, clientes: renderClientes, proveedores: renderProveedores })[view]();
+  ({ inicio: renderInicio, vender: renderVender, comprar: renderComprar, movs: () => { renderMovs(); if (!$("cierres-box").hidden) renderCierres(); }, ajustes: renderAjustes, inventario: renderInventario, estadisticas: renderStats, asistente: renderAsistente, caja: renderCaja, empleados: renderEmpleados, clientes: renderClientes, proveedores: renderProveedores })[view]();
 }
 
 /* ---------- Hoja inferior ---------- */
